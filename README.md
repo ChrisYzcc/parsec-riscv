@@ -100,6 +100,3 @@ shell runners. Auxiliary library tools are omitted to keep the package small.
 Copy it to the target and use its `run.sh -r`. Packaging checks
 for missing inputs/binaries before replacing an existing package and copies
 symbolic-link inputs as regular archives, so selecting only `test` also works.
-
-See [BUILD_VALIDATION.md](BUILD_VALIDATION.md) for the latest local validation
-and the limits of those checks.
