@@ -12,8 +12,8 @@ ifdef version
 endif
 
 all:
-	$(MAKE) -C TaskQ/lib all -j$(nproc)
-	$(MAKE) -C Benchmarks/facesim -j$(nproc)
+	$(MAKE) -C TaskQ/lib all -j$(JOBS)
+	$(MAKE) -C Benchmarks/facesim -j$(JOBS)
 
 install:
 	mkdir -p $(PREFIX)/bin

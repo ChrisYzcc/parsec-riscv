@@ -23,7 +23,7 @@ ifdef version
   endif
   ifeq "$(version)" "openmp"
     MT        = -DENABLE_OPENMP
-    TARGET    = $(TARGET)-openmp
+    CXXFLAGS += -fopenmp
   endif
   ifeq "$(version)" "tbb"
     MT        = -DENABLE_TBB
@@ -55,12 +55,12 @@ ifdef double
 NCO = -DNCO=2
 endif
 
-CXXFLAGS += $(MT) $(NCO) $(FUNC) $(ERR) $(CSRC)
+CXXFLAGS += $(MT) $(NCO) $(FUNC) $(ERR)
 
 all: $(TARGET)
 
-$(TARGET): clean $(CSRC)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(LIBS) -o $(TARGET)
+$(TARGET): $(CSRC)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(CSRC) -o $(TARGET) $(LIBS)
 
 $(M4_SRC): $(SRC)
 	$(M4) $(M4_BASE)/$(MACROS) $< > $@

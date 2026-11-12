@@ -1,10 +1,11 @@
-BENCH_DIR=${PARSECDIR}/blackscholes
+#!/bin/sh
+set -eu
 
-make -C src clean
-make -C src all version=${VERSION}
-make -C src install
-
-# check if the build was successful
-if [ ! -f ${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/blackscholes-${VERSION} ]; then
-    exit 1
-fi
+BUILD_DIR="$PARSECDIR/blackscholes/build/$PLATFORM/$USAGE"
+OBJ_DIR="$BUILD_DIR/obj/$VERSION"
+mkdir -p "$OBJ_DIR"
+cp -R src/. "$OBJ_DIR/"
+"$MAKE" -C "$OBJ_DIR" clean version="$VERSION"
+"$MAKE" -C "$OBJ_DIR" -j"$JOBS" version="$VERSION"
+"$MAKE" -C "$OBJ_DIR" install version="$VERSION"
+test -x "$BUILD_DIR/bin/blackscholes-$VERSION"
