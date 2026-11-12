@@ -1,3 +1,6 @@
+#!/bin/sh
+set -eu
+
 BENCH_DIR="$(pwd)"
 RUN_DIR=${BENCH_DIR}/build/${PLATFORM}/run
 
@@ -9,7 +12,9 @@ fi
 
 # Unzip input file
 echo "Unzipping input file..."
-tar -xvf ${BENCH_DIR}/inputs/input_${INPUT}.tar -C ${RUN_DIR}
+INPUT_ARCHIVE="inputs/input_${INPUT}.tar.gz"
+[ -f "$INPUT_ARCHIVE" ] || INPUT_ARCHIVE="inputs/input_${INPUT}.tar"
+tar -xf "$INPUT_ARCHIVE" -C "$RUN_DIR"
 echo "Unzipping completed."
 echo
 
@@ -24,5 +29,5 @@ esac
 
 # Run canneal
 cd ${RUN_DIR}
-${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/canneal-${VERSION} ${THREADS} ${ARGS}
+${RUNNER:-} ${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/canneal-${VERSION} ${THREADS} ${ARGS}
 cd ${BENCH_DIR}

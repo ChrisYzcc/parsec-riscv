@@ -1,4 +1,7 @@
-if [ -z "$NDIVS" ]; then
+#!/bin/sh
+set -eu
+
+if [ -z "${NDIVS:-}" ]; then
     NDIVS=${THREADS}
 fi
 
@@ -23,5 +26,5 @@ esac
 
 # Run streamcluster
 cd ${RUN_DIR}
-${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/streamcluster-${VERSION} ${ARGS} output.txt ${THREADS}
+${RUNNER:-} ${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/streamcluster-${VERSION} ${ARGS} output.txt ${THREADS}
 cd ${BENCH_DIR}

@@ -1,3 +1,6 @@
+#!/bin/sh
+set -eu
+
 BENCH_DIR="$(pwd)"
 
 RUN_DIR="$(pwd)/build/${PLATFORM}/run"
@@ -9,11 +12,13 @@ fi
 
 # Unzip input file
 echo "Unzipping input file..."
-tar -xvf inputs/input_${INPUT}.tar -C ${RUN_DIR}
+INPUT_ARCHIVE="inputs/input_${INPUT}.tar.gz"
+[ -f "$INPUT_ARCHIVE" ] || INPUT_ARCHIVE="inputs/input_${INPUT}.tar"
+tar -xf "$INPUT_ARCHIVE" -C "$RUN_DIR"
 echo "Unzipping completed."
 echo
 
 # Run facesim
 cd ${RUN_DIR}
-${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/facesim-${VERSION} -timing -threads ${THREADS}
+${RUNNER:-} ${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/facesim-${VERSION} -timing -threads ${THREADS}
 cd ${BENCH_DIR}

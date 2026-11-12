@@ -1,12 +1,39 @@
-*/build/
-*/src/autom4te.cache/*
+# Local builds, runs, downloaded dependencies and release packages.
+/build-logs/
+/build-deps/
+/*/build/
+/parsec_rv_pack/
+/.parsec_rv_pack.*/
+/parsec_rv_libs/
+/parsec-rv-libs.tar.gz*
+/parsec-sim-inputs.tar.gz*
+/*/inputs/input_simsmall.tar*
+/*/inputs/input_simmedium.tar*
+/*/inputs/input_simlarge.tar*
+
+# Compiler and Autotools output. Keep bundled source build files tracked.
+/blackscholes/src/blackscholes.m4.cpp
+*.o
+*.a
+*.lo
+*.la
+.deps/
+.libs/
+autom4te.cache/
+config.log
+config.status
 *~
-parsec_rv_pack
 
-parsec_rv_libs
-parsec-rv-libs.tar.gz
-
-parsec-sim-inputs.tar.gz
-input_simsmall.tar
-input_simmedium.tar
-input_simlarge.tar
+# Intermediates from rebuilding the VIPS manual.
+/vips/src/doc/src/*.4ct
+/vips/src/doc/src/*.4tc
+/vips/src/doc/src/*.aux
+/vips/src/doc/src/*.dvi
+/vips/src/doc/src/*.idv
+/vips/src/doc/src/*.lg
+/vips/src/doc/src/*.lof
+/vips/src/doc/src/*.log
+/vips/src/doc/src/*.lot
+/vips/src/doc/src/*.tmp
+/vips/src/doc/src/*.toc
+/vips/src/doc/src/*.xref

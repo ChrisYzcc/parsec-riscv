@@ -1,3 +1,6 @@
+#!/bin/sh
+set -eu
+
 BENCH_DIR="$(pwd)"
 RUN_DIR=${BENCH_DIR}/build/${PLATFORM}/run
 
@@ -9,7 +12,9 @@ fi
 
 # Unzip input file
 echo "Unzipping input file..."
-tar -xvf ${BENCH_DIR}/inputs/input_${INPUT}.tar -C ${RUN_DIR}
+INPUT_ARCHIVE="inputs/input_${INPUT}.tar.gz"
+[ -f "$INPUT_ARCHIVE" ] || INPUT_ARCHIVE="inputs/input_${INPUT}.tar"
+tar -xf "$INPUT_ARCHIVE" -C "$RUN_DIR"
 echo "Unzipping completed."
 
 case $INPUT in
@@ -18,10 +23,10 @@ case $INPUT in
     "simsmall") ARGS="-c -p -v -i media.dat -o output.dat.ddp";;
     "simmedium") ARGS="-c -p -v -i media.dat -o output.dat.ddp";;
     "simlarge") ARGS="-c -p -v -i media.dat -o output.dat.ddp";;
-    *) echo "Invalid input size specified!"; exit 1 ;
+    *) echo "Invalid input size specified!"; exit 1 ;;
 esac
 
 # Run dedup
 cd ${RUN_DIR}
-${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/dedup-${VERSION} ${ARGS} -t ${THREADS} 
+${RUNNER:-} ${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/dedup-${VERSION} ${ARGS} -t ${THREADS}
 cd ${BENCH_DIR}

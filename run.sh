@@ -1,11 +1,12 @@
 #!/bin/sh
+set -eu
+PARSECDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PLATFORM=native
 PROGRAM=blackscholes
 VERSION=pthreads
 INPUT=test
 THREADS=1
-USAGE="normal"
-
+USAGE=normal
 while getopts "p:rv:hi:n:u:" opt; do
     case "$opt" in
         p) PROGRAM=$OPTARG ;;
@@ -14,47 +15,34 @@ while getopts "p:rv:hi:n:u:" opt; do
         i) INPUT=$OPTARG ;;
         n) THREADS=$OPTARG ;;
         u) USAGE=$OPTARG ;;
-        h) echo "Usage: $0 [-p program] [-r] [-u usage] [-v version] [-i input] [-n threads] [-h]"
-           echo "  -p program   : specify the program to run, default: blackscholes"
-           echo "  -r           : set platform to rv64"
-           echo "  -u usage     : set usage: normal, profiling, checkpoint. default: normal \\n \
-                    normal: normal execution; \\n \
-                    profiling: for profiling; \\n \
-                    checkpoint: for checkpointing."
-           echo "  -v version   : specify the version (pthreads, openmp), default: pthreads"
-           echo "  -i input     : specify the input file, default: test"
-           echo "  -n threads   : specify the number of threads, default: 1"
-           echo "  -h           : display this help message"
+        h) echo "Usage: $0 [-p program] [-r] [-v pthreads|openmp] [-i input] [-n threads] [-u normal|profiling|checkpoint]"
+           echo "Defaults: blackscholes, native, pthreads, test, 1 thread, normal."
+           echo "Set RUNNER=qemu-riscv64 to run normal RISC-V binaries on a host."
            exit 0 ;;
+        *) exit 2 ;;
     esac
 done
-
-# check version
-if [ "$VERSION" != "pthreads" ] && [ "$VERSION" != "openmp" ]; then
-    echo "Invalid version specified! Supported versions are: pthreads, openmp."
-    exit 1
+shift $((OPTIND - 1))
+[ "$#" -eq 0 ] || { echo "Unexpected argument: $1" >&2; exit 2; }
+case "$PROGRAM" in
+    blackscholes|bodytrack|canneal|dedup|facesim|ferret|fluidanimate|freqmine|raytrace|streamcluster|swaptions|vips|x264) ;;
+    *) echo "Unknown program: $PROGRAM" >&2; exit 2 ;;
+esac
+case "$VERSION" in pthreads|openmp) ;; *) echo "Unknown version: $VERSION" >&2; exit 2 ;; esac
+case "$INPUT" in test|simdev|simsmall|simmedium|simlarge) ;; *) echo "Unknown input: $INPUT" >&2; exit 2 ;; esac
+case "$USAGE" in normal|profiling|checkpoint) ;; *) echo "Unknown usage: $USAGE" >&2; exit 2 ;; esac
+case "$THREADS" in ''|*[!0-9]*|0) echo "Threads must be a positive integer" >&2; exit 2 ;; esac
+case "$PROGRAM" in
+    freqmine) VERSION=openmp ;;
+    blackscholes|bodytrack|raytrace|vips|x264) ;;
+    *) VERSION=pthreads ;;
+esac
+export PLATFORM PROGRAM VERSION INPUT THREADS USAGE
+binary="$PARSECDIR/$PROGRAM/build/$PLATFORM/$USAGE/bin/$PROGRAM-$VERSION"
+if [ "$PROGRAM" = raytrace ]; then
+    binary="$PARSECDIR/$PROGRAM/build/$PLATFORM/$USAGE/bin/rtview-$VERSION"
 fi
-
-export PLATFORM
-export VERSION
-export INPUT
-export THREADS
-export PROGRAM
-export USAGE
-
-echo "============================================================================"
-echo "  Running Target  : ${PROGRAM}"
-echo "  Threads         : ${THREADS}"
-echo "  Platform        : ${PLATFORM}"
-echo "  Version         : ${VERSION}"
-echo "  Input           : ${INPUT}"
-echo "  Usage           : ${USAGE}"
-echo "============================================================================"
-
-cd ${PROGRAM}
-./run.sh
-cd ..
-
-echo "============================================================================"
-echo "  Finished Running Target : ${PROGRAM}"
-echo "============================================================================"
+[ -x "$binary" ] || { echo "Executable not found: $binary" >&2; exit 1; }
+echo "=== Running $PROGRAM ($PLATFORM, $VERSION, $USAGE; $INPUT; $THREADS threads) ==="
+cd "$PARSECDIR/$PROGRAM"
+sh ./run.sh

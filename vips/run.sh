@@ -1,3 +1,6 @@
+#!/bin/sh
+set -eu
+
 BENCH_DIR="$(pwd)"
 RUN_DIR="$(pwd)/build/${PLATFORM}/run"
 
@@ -9,7 +12,9 @@ fi
 
 # Unzip input file
 echo "Unzipping input file..."
-tar -xvf inputs/input_${INPUT}.tar -C ${RUN_DIR}
+INPUT_ARCHIVE="inputs/input_${INPUT}.tar.gz"
+[ -f "$INPUT_ARCHIVE" ] || INPUT_ARCHIVE="inputs/input_${INPUT}.tar"
+tar -xf "$INPUT_ARCHIVE" -C "$RUN_DIR"
 echo "Unzipping completed."
 echo
 
@@ -25,5 +30,5 @@ esac
 # Run vips
 cd ${RUN_DIR}
 export IM_CONCURRENCY=${THREADS}
-${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/vips-${VERSION} ${ARGS}
+${RUNNER:-} ${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/vips-${VERSION} ${ARGS}
 cd ${BENCH_DIR}

@@ -1,73 +1,65 @@
-PARSECDIR=$(pwd)
-
+#!/bin/sh
+set -eu
+PARSECDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ALL="blackscholes bodytrack canneal dedup facesim ferret fluidanimate freqmine streamcluster swaptions x264 vips"
-
-INPUTS="test"
-USAGE="normal"
-
+INPUTS=test
+USAGE=normal
 while getopts "i:u:h" opt; do
     case "$opt" in
         i) INPUTS=$OPTARG ;;
         u) USAGE=$OPTARG ;;
-        h) echo "Usage: $0 [-i inputs] [-u usage] [-h]"
-           echo "  -i inputs    : specify the inputs to package. Default: test"
-           echo "  -u usage     : set usage: normal, profiling, checkpoint. Default: normal"
-           echo "  -h           : display this help message"
-           exit 0 ;;
+        h) echo "Usage: $0 [-i 'test simdev simsmall simmedium simlarge'] [-u normal|profiling|checkpoint]"; exit 0 ;;
+        *) exit 2 ;;
     esac
 done
-
-if [ ! -d "${PARSECDIR}/parsec_rv_pack" ]; then
-    mkdir -p ${PARSECDIR}/parsec_rv_pack
-else
-    rm -rf ${PARSECDIR}/parsec_rv_pack/*
-fi
-
-if [ "$USAGE" != "normal" ] && [ "$USAGE" != "profiling" ] && [ "$USAGE" != "checkpoint" ]; then
-    echo "\033[31m[ERROR] Unknown usage mode: $USAGE\033[0m"
-    exit 1
-fi
-
-SUPPORTED_INPUTS="test simdev simsmall simmedium simlarge"
-INPUT_LIST=""
-for INPUT in $INPUTS; do
-    if echo "$SUPPORTED_INPUTS" | grep -wq "$INPUT"; then
-        INPUT_LIST="$INPUT_LIST $INPUT"
-    else
-        echo "\033[31m[ERROR] Unsupported input set: $INPUT\033[0m"
-        exit 1
-    fi
+shift $((OPTIND - 1))
+[ "$#" -eq 0 ] || { echo "Unexpected argument: $1" >&2; exit 2; }
+case "$USAGE" in normal|profiling|checkpoint) ;; *) echo "Unknown usage: $USAGE" >&2; exit 2 ;; esac
+[ -n "$INPUTS" ] || { echo "At least one input set is required" >&2; exit 2; }
+for input in $INPUTS; do
+    case "$input" in test|simdev|simsmall|simmedium|simlarge) ;; *) echo "Unknown input: $input" >&2; exit 2 ;; esac
 done
-
-echo "==========================================================="
-echo "  Input sets to package   : $INPUT_LIST"
-echo "  Usage mode              : $USAGE"
-echo "==========================================================="
-
-for PROGRAM in $ALL; do
-    mkdir -p ${PARSECDIR}/parsec_rv_pack/${PROGRAM}
-
-    # Copy binaries
-    mkdir -p ${PARSECDIR}/parsec_rv_pack/${PROGRAM}/build/rv64/${USAGE}
-    cp -r ${PARSECDIR}/${PROGRAM}/build/rv64/${USAGE}/bin ${PARSECDIR}/parsec_rv_pack/${PROGRAM}/build/rv64/${USAGE}/bin
-    # Copy inputs and run script
-    if [ -d "${PARSECDIR}/${PROGRAM}/inputs" ]; then
-        mkdir -p ${PARSECDIR}/parsec_rv_pack/${PROGRAM}/inputs
-        for INPUT in $INPUT_LIST; do
-            INPUT_TAR="input_${INPUT}.tar"
-            if [ -f "${PARSECDIR}/${PROGRAM}/inputs/${INPUT_TAR}" ]; then
-                cp ${PARSECDIR}/${PROGRAM}/inputs/${INPUT_TAR} ${PARSECDIR}/parsec_rv_pack/${PROGRAM}/inputs/${INPUT_TAR}
-            else
-                echo "\033[33m[WARNING] Input ${INPUT_TAR} does not exist for program ${PROGRAM}\033[0m"
-            fi
+# Validate everything before replacing a previous package.
+for program in $ALL; do
+    version=pthreads
+    [ "$program" != freqmine ] || version=openmp
+    [ -x "$PARSECDIR/$program/build/rv64/$USAGE/bin/$program-$version" ] || {
+        echo "Missing RISC-V executable for $program; run ./build.sh -p all -r -u $USAGE" >&2; exit 1;
+    }
+    if [ -d "$PARSECDIR/$program/inputs" ]; then
+        for input in $INPUTS; do
+            for archive in "input_$input.tar.gz" "input_$input.tar"; do
+                [ ! -f "$PARSECDIR/$program/inputs/$archive" ] || break
+            done
+            [ -f "$PARSECDIR/$program/inputs/$archive" ] || {
+                echo "Missing $input inputs for $program; run ./install_inputs.sh" >&2; exit 1;
+            }
         done
     fi
-
-    cp -r ${PARSECDIR}/${PROGRAM}/run.sh ${PARSECDIR}/parsec_rv_pack/${PROGRAM}/
 done
-
-echo "  Generating package completed."
-echo "==========================================================="
-
-cp -r ${PARSECDIR}/run.sh ${PARSECDIR}/parsec_rv_pack/
-sed -i 's|^\./run\.sh$|/bin/sh ./run.sh|' ${PARSECDIR}/parsec_rv_pack/run.sh
+pack="$PARSECDIR/parsec_rv_pack"
+staging=$(mktemp -d "$PARSECDIR/.parsec_rv_pack.XXXXXX")
+trap 'rm -rf "$staging"' EXIT HUP INT TERM
+for program in $ALL; do
+    target="$staging/$program"
+    mkdir -p "$target/build/rv64/$USAGE/bin"
+    for version in pthreads openmp; do
+        binary="$PARSECDIR/$program/build/rv64/$USAGE/bin/$program-$version"
+        if [ -x "$binary" ]; then
+            cp "$binary" "$target/build/rv64/$USAGE/bin/"
+        fi
+    done
+    cp "$PARSECDIR/$program/run.sh" "$target/"
+    if [ -d "$PARSECDIR/$program/inputs" ]; then
+        mkdir -p "$target/inputs"
+        for input in $INPUTS; do
+            archive="input_$input.tar.gz"
+            [ -f "$PARSECDIR/$program/inputs/$archive" ] || archive="input_$input.tar"
+            cp -L "$PARSECDIR/$program/inputs/$archive" "$target/inputs/"
+        done
+    fi
+done
+cp "$PARSECDIR/run.sh" "$staging/"
+rm -rf "$pack"
+mv "$staging" "$pack"
+echo "Package ready: $pack"

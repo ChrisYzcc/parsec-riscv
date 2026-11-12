@@ -1,3 +1,6 @@
+#!/bin/sh
+set -eu
+
 RUN_DIR="$(pwd)/build/${PLATFORM}/run"
 
 if [ ! -d "${RUN_DIR}" ]; then
@@ -10,7 +13,9 @@ mkdir -p ${RUN_DIR}/outputs
 
 # Unzip input file
 echo "Unzipping input file..."
-tar -xvf inputs/input_${INPUT}.tar -C ${RUN_DIR}
+INPUT_ARCHIVE="inputs/input_${INPUT}.tar.gz"
+[ -f "$INPUT_ARCHIVE" ] || INPUT_ARCHIVE="inputs/input_${INPUT}.tar"
+tar -xf "$INPUT_ARCHIVE" -C "$RUN_DIR"
 echo "Unzipping completed."
 echo
 
@@ -24,4 +29,4 @@ case $INPUT in
     *) echo "Invalid input size specified!"; exit 1 ;;
 esac
 
-$(pwd)/build/${PLATFORM}/${USAGE}/bin/blackscholes-${VERSION} ${THREADS} $ARGS
+${RUNNER:-} $(pwd)/build/${PLATFORM}/${USAGE}/bin/blackscholes-${VERSION} ${THREADS} $ARGS

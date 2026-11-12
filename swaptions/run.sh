@@ -1,3 +1,6 @@
+#!/bin/sh
+set -eu
+
 BENCH_DIR="$(pwd)"
 RUN_DIR=${BENCH_DIR}/build/${PLATFORM}/run
 
@@ -17,4 +20,4 @@ case $INPUT in
 esac
 
 # Run swaptions
-${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/swaptions-${VERSION} ${ARGS} -nt ${THREADS}
+${RUNNER:-} ${BENCH_DIR}/build/${PLATFORM}/${USAGE}/bin/swaptions-${VERSION} ${ARGS} -nt ${THREADS}
